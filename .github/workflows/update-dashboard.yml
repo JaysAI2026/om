@@ -25,7 +25,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -41,10 +41,11 @@ jobs:
         env:
           OPENVLAB_KEY: ${{ secrets.OPENVLAB_KEY }}
           REQUIRE_TRADING_DAY: '1'
+          AK_WORKERS: '2'
           AK_ALL_OUT: ${{ github.workspace }}/ak_all_data.json
         run: |
           rm -f "$AK_ALL_OUT"
-          python akshare_batch.py
+          python -X faulthandler akshare_batch.py
 
       - name: Build snapshot
         env:
