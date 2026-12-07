@@ -33,7 +33,7 @@ def main():
 
     client.put_object(Bucket=bucket, Body=body, Key="index.html",
                       ContentType="text/html; charset=utf-8",
-                      CacheControl="no-cache")
+                      CacheControl="no-cache", ACL="public-read")
     print("uploaded", path, len(body), "bytes ->", bucket, region)
 
     if os.environ.get("COS_SETUP_WEBSITE") == "1":
