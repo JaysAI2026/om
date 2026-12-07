@@ -1,0 +1,72 @@
+name: Update option dashboard
+
+on:
+  schedule:
+    # 北京时间交易时段，每 15 分钟（UTC = 北京时间 - 8）
+    # 09:00-11:30 → UTC 01:00-03:30
+    - cron: '0,15,30,45 1,2 * * 1-5'
+    - cron: '0,15,30 3 * * 1-5'
+    # 13:30-15:00 → UTC 05:30-07:00
+    - cron: '30,45 5 * * 1-5'
+    - cron: '0,15,30,45 6 * * 1-5'
+    - cron: '0 7 * * 1-5'
+    # 夜盘 21:00-23:00 → UTC 13:00-15:00
+    - cron: '0,15,30,45 13,14 * * 1-5'
+    - cron: '0 15 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dashboard-update
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install --quiet akshare requests
+
+      - name: Fetch data
+        env:
+          OPENVLAB_KEY: ${{ secrets.OPENVLAB_KEY }}
+          REQUIRE_TRADING_DAY: '1'
+          AK_ALL_OUT: ${{ github.workspace }}/ak_all_data.json
+        run: |
+          rm -f "$AK_ALL_OUT"
+          python akshare_batch.py
+
+      - name: Build snapshot
+        env:
+          AK_ALL_DATA: ${{ github.workspace }}/ak_all_data.json
+          DASHBOARD_HTML: ${{ github.workspace }}/docs/index.html
+          EXPIRIES_JSON: ${{ github.workspace }}/docs/options-expiries.json
+          DASHBOARD_DUMP: ${{ github.workspace }}/dashboard_data.json
+        run: |
+          if [ ! -f "$AK_ALL_DATA" ]; then
+            echo "No fresh data (non-trading day), skipping."
+            exit 0
+          fi
+          python build_dashboard_data.py
+
+      - name: Commit snapshot
+        run: |
+          git config user.name "dashboard-bot"
+          git config user.email "dashboard-bot@users.noreply.github.com"
+          git add docs/index.html
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Auto update dashboard snapshot $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push
