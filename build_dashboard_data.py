@@ -161,9 +161,12 @@ def build():
             "amp5": daily.get("amp5"), "amp5min": daily.get("amp5min"),
             "ampw5": daily.get("ampw5"), "ampw5min": daily.get("ampw5min"),
             "chg5": daily.get("change_5d_pct"), "chgw5": daily.get("chgw5"),
+            "flat": daily.get("flat_days"),
         })
 
     rows.sort(key=lambda r: (r["ex"], r["prod"]))
+    if len(rows) < 50:
+        raise SystemExit(f"品种行数异常({len(rows)})，保留原快照不写入")
     data = {
         "time": raw["generated_at"],
         "source": "AKShare 行情 + OpenVlab 隐波（本地批量快照）",
