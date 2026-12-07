@@ -796,7 +796,7 @@ function ovCmp(a, b, key, dir){
     : String(av).localeCompare(String(bv), "zh-Hans-CN", { numeric: true });
   return c * dir;
 }
-/* 第一列「品种合约」显色：红=双低日小振幅；黄=双低日均振幅且剩余>7天；
+/* 第一列「品种合约」显色：红=双低日小振幅且隐波分位<70%；黄=双低日均振幅且剩余>7天且隐波分位<60%；
    绿=双低周小振幅且剩余>14天且隐波分位<50%；满足任意两条=蓝。 */
 function ovTone(r){
   if (!r || !r.call || !r.put) return "";
@@ -804,10 +804,12 @@ function ovTone(r){
   if (!isFinite(cp) || !isFinite(pp)) return "";
   const d5min = Number(r.amp5min), amp5 = Number(r.amp5), w5min = Number(r.ampw5min);
   const dte = Number(r.dte), rank = Number(r.ivPct);
-  const red = isFinite(d5min) && cp < d5min && pp < d5min;
-  const yellow = isFinite(amp5) && cp < amp5 && pp < amp5 && dte > 7;
+  const hasRank = isFinite(rank);
+  const red = isFinite(d5min) && cp < d5min && pp < d5min && hasRank && rank < 70;
+  const yellow = isFinite(amp5) && cp < amp5 && pp < amp5 && dte > 7
+    && hasRank && rank < 60;
   const green = isFinite(w5min) && cp < w5min && pp < w5min && dte > 14
-    && isFinite(rank) && rank < 50;
+    && hasRank && rank < 50;
   const n = (red ? 1 : 0) + (yellow ? 1 : 0) + (green ? 1 : 0);
   if (!n) return "";
   if (n >= 2) return "ov-b";
