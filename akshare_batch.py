@@ -115,7 +115,14 @@ class OpenVlab:
         return body.get("data")
 
     def catalog(self):
-        return self.get("/market/catalog/products") or {}
+        for attempt in range(5):
+            try:
+                return self.get("/market/catalog/products") or {}
+            except RuntimeError as exc:
+                if "429" not in str(exc) or attempt == 4:
+                    raise
+                time.sleep(6 * (attempt + 1))
+        return {}
 
     def surface(self):
         return self.get("/volatility/surface-map") or {}
@@ -187,6 +194,13 @@ def metrics_from_df(dates, closes, highs, lows):
     def avg(vals):
         return round(sum(vals) / len(vals), 2) if vals else None
 
+    flat_days = 0
+    for c in reversed(closes):
+        if abs(c - price) / price < 0.01:
+            flat_days += 1
+        else:
+            break
+
     return {
         "date": str(dates[-1]),
         "price": round(price, 4),
@@ -200,6 +214,7 @@ def metrics_from_df(dates, closes, highs, lows):
         "ampw5": avg(week_amps[-5:]),
         "ampw5min": round(min(week_amps[-10:]), 2) if week_amps else None,
         "chgw5": avg(week_chgs[-5:]),
+        "flat_days": flat_days,
         "boll20_2": bollinger(closes),
         "bars": len(closes),
     }
@@ -471,6 +486,9 @@ def main():
             "exp": str(p.get("front_exp") or ""),
         })
     if not targets:
+        if ov.enabled:
+            print("OpenVlab 目录为空，放弃本次更新以避免写出无效快照")
+            return
         targets = [{"product": s[:-1], "name": sina_names.get(s, "").replace("连续", ""),
                     "exchange": "", "sector": "", "exp": ""}
                    for s in sorted(sina_symbols) if s.endswith("0")]
