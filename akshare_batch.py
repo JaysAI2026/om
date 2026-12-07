@@ -17,7 +17,7 @@ import os
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import akshare as ak
 import requests
@@ -441,7 +441,7 @@ def main():
 
     print("开始抓取", flush=True)
     ov = OpenVlab()
-    out = {"generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    out = {"generated_at": datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M:%S"),
            "openvlab_enabled": ov.enabled, "products": []}
 
     mains = ak.futures_display_main_sina()
