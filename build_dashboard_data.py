@@ -158,7 +158,8 @@ def build():
             "call": call, "put": put,
             "tag": "最近月 · 主力",
             "atmIv": p.get("iv"), "ivPct": p.get("iv_rank"),
-            "amp5": daily.get("amp5"), "ampw5": daily.get("ampw5"),
+            "amp5": daily.get("amp5"), "amp5min": daily.get("amp5min"),
+            "ampw5": daily.get("ampw5"), "ampw5min": daily.get("ampw5min"),
             "chg5": daily.get("change_5d_pct"), "chgw5": daily.get("chgw5"),
         })
 
