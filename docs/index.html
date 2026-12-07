@@ -475,7 +475,7 @@
 </div>
 
 <script>
-const DATA = {"time":"2026-12-07 15:14:14","source":"AKShare 行情 + OpenVlab 隐波（本地批量快照）","rows":[],"coverage":{"expected":81,"got":0,"missing":[],"cached":0}};
+const DATA = {"time":"2026-12-07 16:35:28","source":"AKShare 行情 + OpenVlab 隐波（本地批量快照）","rows":[],"coverage":{"expected":81,"got":0,"missing":[],"cached":0}};
 let rows = DATA.rows;
 
 const EX_CLASS = {"上期所":"shfe","上期能源":"ine","大商所":"dce","郑商所":"czce","广期所":"gfex","上交所":"shse","深交所":"szse","中金所":"cffex"};
@@ -608,6 +608,7 @@ function cardTone(r){
   const dte = Number(r.dte);
   if (!isFinite(dte)) return "";
   const amp5min = (r.amp5min == null || isNaN(r.amp5min)) ? null : Number(r.amp5min);
+  if (r.call.prem == null || r.put.prem == null) return "";
   if (r.call.prem == null || r.put.prem == null) return "";
   if (r.call.prem == null || r.put.prem == null) return "";
   if (r.call.prem == null || r.put.prem == null) return "";
