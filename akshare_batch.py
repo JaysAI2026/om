@@ -423,7 +423,7 @@ def resolve_names(codes, refresh=False):
 # ---------------------------------------------------------------- 主流程
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--workers", type=int, default=int(os.environ.get("AK_WORKERS", "3")))
     ap.add_argument("--no-chain", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--refresh-names", action="store_true")
@@ -439,6 +439,7 @@ def main():
         except Exception as exc:
             print("交易日检查失败，按交易日继续:", str(exc)[:120])
 
+    print("开始抓取", flush=True)
     ov = OpenVlab()
     out = {"generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
            "openvlab_enabled": ov.enabled, "products": []}
@@ -455,6 +456,7 @@ def main():
             out["catalog_error"] = str(exc)[:200]
     else:
         print("警告：未找到 OpenVlab Key，IV/IV Rank 将为空")
+    print("catalog", len(catalog), flush=True)
 
     # 没有 catalog 时退化为新浪主力合约清单
     targets = []
@@ -476,6 +478,7 @@ def main():
     comm_codes = [t["product"] for t in targets
                   if t["product"] not in CFFEX and not t["product"].isdigit()]
     names = resolve_names(comm_codes, args.refresh_names)
+    print("names", len(names), flush=True)
 
     szse_df = None
     if not args.no_chain and any(t["product"].startswith(("159", "15")) for t in targets):
@@ -530,6 +533,7 @@ def main():
         for fut in as_completed(futures):
             out["products"].append(fut.result())
 
+    print("行情与期权链完成", flush=True)
     # --- OpenVlab IV / IV Rank（串行+限速，避免 429）---
     if ov.enabled:
         by_code = {p["product"]: p for p in out["products"]}
@@ -553,6 +557,7 @@ def main():
                 row["iv_error"] = str(exc)[:150]
             time.sleep(0.35)
 
+    print("IV 完成", flush=True)
     out["products"].sort(key=lambda x: x["product"])
     out["count"] = len(out["products"])
     out["coverage"] = {
